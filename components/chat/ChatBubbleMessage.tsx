@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import { Button } from "@/components/ui/button";
-import { getMessageReply } from "@/lib/message-replies";
+import { getMessageReply, messageCaption } from "@/lib/message-replies";
 
 const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -122,6 +122,7 @@ export function ChatBubbleMessage({
     ([, summary]) => summary.total > 0,
   );
   const hasReactions = !isDeleted && reactions.length > 0;
+  const caption = messageCaption(message);
   const reply = getMessageReply(message.metadata);
 
   useEffect(() => {
@@ -216,7 +217,7 @@ export function ChatBubbleMessage({
               </span>
             </button>
           )}
-          {message.text && <MessageBody text={message.text} />}
+          {caption && <MessageBody text={caption} />}
           <MessageAttachments
             roomId={roomId}
             serial={message.serial}
@@ -301,12 +302,12 @@ export function ChatBubbleMessage({
                 <ContextMenuItem onSelect={() => onReply(message)}>
                   <Reply /> Reply
                 </ContextMenuItem>
-                {message.text && (
+                {caption && (
                   <ContextMenuItem onSelect={() => onCopy(message)}>
                     <Copy /> Copy
                   </ContextMenuItem>
                 )}
-                {isMe && message.text && (
+                {isMe && caption && (
                   <ContextMenuItem onSelect={() => onEdit(message)}>
                     <Pencil />
                     Edit

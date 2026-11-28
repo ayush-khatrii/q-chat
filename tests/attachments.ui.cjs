@@ -24,6 +24,7 @@ async function fixture() {
         return { historyBeforeSubscribe:undefined,
           sendMessage:async ({text,metadata})=>{
             window.__sendCount=(window.__sendCount||0)+1;
+            if(!text.trim())throw new Error('Missing message text');
             if(window.__failSend)throw new Error('Connection failed');
             const message={serial:'serial-'+window.__sendCount,text,metadata,clientId:'self',timestamp:new Date(),action:'created'};
             listener({type:'created',message});return message;

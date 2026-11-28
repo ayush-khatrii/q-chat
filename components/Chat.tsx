@@ -53,7 +53,12 @@ import { ChatBubbleMessage } from "@/components/chat/ChatBubbleMessage";
 import { PendingChatBubble } from "@/components/chat/PendingChatBubble";
 import { useChatOutbox } from "@/components/chat/outbox-context";
 import type { RoomTheme, UserRoomMember } from "@/lib/rooms";
-import { messagePreview, prepareReply } from "@/lib/message-replies";
+import {
+  ATTACHMENT_ONLY_TEXT,
+  messageCaption,
+  messagePreview,
+  prepareReply,
+} from "@/lib/message-replies";
 
 type ChatProps = {
   roomId: string;
@@ -512,7 +517,7 @@ export default function Chat({
   const handleEditMessage = (message: AblyMessage) => {
     if (
       message.clientId !== currentUser?.id ||
-      !message.text ||
+      !messageCaption(message) ||
       message.action === ChatMessageAction.MessageDelete
     )
       return;
@@ -640,7 +645,11 @@ export default function Chat({
     processingOutboxRef.current = next.id;
     outbox.markSending(next.id);
 
-    void sendMessage({ text: next.text, metadata: next.metadata })
+    const hasCaption = Boolean(next.text.trim());
+    void sendMessage({
+      text: !hasCaption && next.attachmentIds.length ? ATTACHMENT_ONLY_TEXT : next.text,
+      metadata: next.metadata,
+    })
       .then((message) => {
         setMessages((current) =>
           mergeMessagePage(current, [message], liveSummaries.current),
@@ -680,7 +689,7 @@ export default function Chat({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             roomCode: next.roomCode,
-            body: next.text || "Shared an attachment",
+            body: hasCaption ? next.text : "Shared an attachment",
             kind: "reply" in next.metadata ? "reply" : "message",
           }),
         }).catch(console.error);
@@ -700,9 +709,9 @@ export default function Chat({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const text = draft;
+    const text = draft.trim() ? draft : "";
 
-    if ((!text.trim() && !uploads.files.length) || !uploads.ready || !currentUser) return;
+    if ((!text && !uploads.files.length) || !uploads.ready || !currentUser) return;
     if (
       uploads.files.some(
         (file) => file.expiresAt && Date.parse(file.expiresAt) <= Date.now(),

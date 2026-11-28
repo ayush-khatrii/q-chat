@@ -1,5 +1,20 @@
 import type { Message as AblyMessage } from "@ably/chat";
 
+import { attachmentIds } from "@/constants/attachments";
+
+// Ably Chat expects non-empty text even when the message only carries files.
+export const ATTACHMENT_ONLY_TEXT = "\u200B";
+
+export function messageCaption(message: AblyMessage) {
+  if (
+    message.text === ATTACHMENT_ONLY_TEXT &&
+    attachmentIds(message.metadata).length
+  ) {
+    return "";
+  }
+  return message.text;
+}
+
 export const REPLY_PREVIEW_LENGTH = 140;
 export const NOTIFICATION_PREVIEW_WORDS = 10;
 export const NOTIFICATION_PREVIEW_LENGTH = 90;
@@ -16,7 +31,7 @@ function compact(value: string) {
 }
 
 export function messagePreview(message: AblyMessage) {
-  const text = compact(message.text);
+  const text = compact(messageCaption(message));
   return Array.from(text || "Attachment")
     .slice(0, REPLY_PREVIEW_LENGTH)
     .join("");
